@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Invoice Maker</title>
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --paper: #fffdf8;
+      --ink: #172126;
+      --muted: #647078;
+      --line: #d9d3c8;
+      --accent: #146c66;
+      --accent-dark: #0f5550;
+      --danger: #a3362f;
+      --field: #ffffff;
+      --shadow: 0 18px 45px rgba(37, 43, 48, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        linear-gradient(135deg, rgba(20, 108, 102, 0.10), transparent 38%),
+        linear-gradient(315deg, rgba(184, 88, 49, 0.10), transparent 42%),
+        var(--bg);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 42px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #ffffff;
+      background: var(--accent);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .button:hover {
+      background: var(--accent-dark);
+    }
+
+    .button.secondary {
+      color: var(--ink);
+      background: #ffffff;
+      border-color: var(--line);
+    }
+
+    .button.secondary:hover {
+      background: #f4f0e9;
+    }
+
+    .button.danger {
+      color: var(--danger);
+      background: #fff7f5;
+      border-color: #e0b8b3;
+    }
+
+    .download-status {
+      flex-basis: 100%;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: right;
+    }
+
+    .download-status a {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .invoice {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    .summary {
+      position: sticky;
+      top: 18px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .section {
+      padding-top: 18px;
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-child {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 11px 12px;
+      color: var(--ink);
+      background: var(--field);
+      outline: none;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(20, 108, 102, 0.12);
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .items {
+      display: grid;
+      gap: 10px;
+    }
+
+    .item-header,
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(170px, 1fr) 95px 85px 115px 115px 42px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .item-header {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .line-total {
+      min-height: 42px;
+      display: grid;
+      align-items: center;
+      justify-items: end;
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .icon-button {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #e0b8b3;
+      border-radius: 8px;
+      color: var(--danger);
+      background: #fff7f5;
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .summary h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .totals {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .total-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+    }
+
+    .total-line strong {
+      color: var(--ink);
+      font-size: 26px;
+    }
+
+    .tax-row {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 10px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    .history {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .history h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+
+    .history-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .history-main strong {
+      color: var(--ink);
+    }
+
+    .history-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .small-button {
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--ink);
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .preview {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .preview-title {
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .preview-number {
+      display: inline-block;
+      margin-bottom: 4px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .preview-body {
+      padding: 18px;
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .preview-table th,
+    .preview-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .preview-table th:not(:first-child),
+    .preview-table td:not(:first-child) {
+      text-align: right;
+    }
+
+    .preview-total {
+      margin-left: auto;
+      margin-top: 14px;
+      width: min(260px, 100%);
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .preview-total div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .preview-total .grand {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .summary {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .download-status {
+        text-align: left;
+      }
+
+      .actions .button {
+        flex: 1 1 145px;
+      }
+
+      .button {
+        min-height: 48px;
+      }
+
+      .invoice,
+      .summary {
+        padding: 14px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .item-header {
+        display: none;
+      }
+
+      .item-row {
+        grid-template-columns: 1fr 1fr;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #ffffff;
+      }
+
+      .item-row input:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .line-total {
+        grid-column: 1 / -1;
+        justify-items: start;
+        min-height: auto;
+        padding: 4px 0 0;
+      }
+
+      .icon-button {
+        width: 100%;
+        grid-column: 1 / -1;
+        grid-row: auto;
+      }
+
+      .preview-head {
+        flex-direction: column;
+      }
+
+      .preview-head > div:last-child {
+        text-align: left !important;
+      }
+
+      .preview-body {
+        overflow-x: auto;
+      }
+
+      .preview-table {
+        min-width: 560px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      .topbar,
+      .summary,
+      .invoice > .section,
+      .invoice > .grid,
+      .invoice > label {
+        display: none !important;
+      }
+
+      .app {
+        width: 100%;
+        padding: 0;
+      }
+
+      .layout {
+        display: block;
+      }
+
+      .invoice {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .preview {
+        border: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <h1>Invoice Maker</h1>
+      <div class="actions">
+        <button class="button secondary" id="clearBtn" type="button">Clear</button>
+        <button class="button secondary" id="saveBtn" type="button">Save invoice</button>
+        <button class="button secondary" id="printBtn" type="button">Print</button>
+        <button class="button" id="downloadBtn" type="button">Download PDF</button>
+        <div class="download-status" id="downloadStatus" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="invoice" aria-label="Invoice form">
+        <div class="grid">
+          <label>
+            Your business name
+            <input id="businessName" type="text" value="Your Business" autocomplete="organization">
+          </label>
+          <label>
+            Invoice number
+            <input id="invoiceNumber" type="text" value="INV-001">
+          </label>
+          <label>
+            Customer name
+            <input id="customerName" type="text" placeholder="Customer name" autocomplete="name">
+          </label>
+          <label>
+            Date
+            <input id="invoiceDate" type="date">
+          </label>
+          <label>
+            Customer email
+            <input id="customerEmail" type="email" placeholder="customer@email.com" autocomplete="email">
+          </label>
+          <label>
+            Customer phone
+            <input id="customerPhone" type="tel" placeholder="Phone number" autocomplete="tel">
+          </label>
+          <label>
+            Customer address
+            <textarea id="customerAddress" placeholder="Street address, city, postal code" autocomplete="street-address"></textarea>
+          </label>
+          <label>
+            Customer tax / reference number
+            <input id="customerReference" type="text" placeholder="VAT, tax, or account number">
+          </label>
+        </div>
+
+        <div class="section">
+          <div class="items" id="items">
+            <div class="item-header" aria-hidden="true">
+              <span>Description</span>
+              <span>Unit</span>
+              <span>Quantity</span>
+              <span>Amount</span>
+              <span>Total</span>
+              <span></span>
+            </div>
+          </div>
+          <button class="button secondary" id="addItemBtn" type="button" style="margin-top: 12px;">Add item</button>
+        </div>
+
+        <div class="section grid">
+          <label>
+            Notes
+            <textarea id="notes" placeholder="Payment details or a thank-you note"></textarea>
+          </label>
+          <label>
+            Currency
+            <input id="currency" type="text" value="R" maxlength="5">
+          </label>
+        </div>
+
+        <div class="section grid">
+          <label>
+            Bank
+            <input id="bankName" type="text" value="FNB">
+          </label>
+          <label>
+            Account holder
+            <input id="accountHolder" type="text" value="WET Productions">
+          </label>
+          <label>
+            Account type
+            <input id="accountType" type="text" value="Current Account">
+          </label>
+          <label>
+            Account number
+            <input id="accountNumber" type="text" value="63126540219" inputmode="numeric">
+          </label>
+          <label>
+            Branch code
+            <input id="branchCode" type="text" value="250655" inputmode="numeric">
+          </label>
+        </div>
+
+        <div class="preview" id="invoicePreview" aria-label="Invoice preview"></div>
+      </section>
+
+      <aside class="summary" aria-label="Invoice total">
+        <h2>Total</h2>
+        <div class="tax-row">
+          <label>
+            Tax label
+            <input id="taxLabel" type="text" value="Tax">
+          </label>
+          <label>
+            Tax %
+            <input id="taxRate" type="number" min="0" step="0.01" value="0">
+          </label>
+        </div>
+        <div class="totals">
+          <div class="total-line"><span>Subtotal</span><span id="subtotalText">R0.00</span></div>
+          <div class="total-line"><span id="taxNameText">Tax</span><span id="taxText">R0.00</span></div>
+          <div class="total-line"><span>Grand total</span><strong id="grandTotalText">R0.00</strong></div>
+        </div>
+        <div class="history">
+          <h3>Recent invoices</h3>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const itemsEl = document.getElementById("items");
+    const historyEl = document.getElementById("historyList");
+    const historyKey = "simpleInvoiceMakerRecentInvoices";
+    let activePdfUrl = "";
+    const fields = [
+      "businessName",
+      "invoiceNumber",
+      "customerName",
+      "customerEmail",
+      "customerPhone",
+      "customerAddress",
+      "customerReference",
+      "invoiceDate",
+      "notes",
+      "currency",
+      "bankName",
+      "accountHolder",
+      "accountType",
+      "accountNumber",
+      "branchCode",
+      "taxLabel",
+      "taxRate"
+    ];
+
+    const money = (value) => {
+      const currency = document.getElementById("currency").value.trim() || "R";
+      return currency + Number(value || 0).toFixed(2);
+    };
+
+    const cleanNumber = (value) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    };
+
+    const escapeHtml = (value) => String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+    function todayIso() {
+      const date = new Date();
+      const offset = date.getTimezoneOffset();
+      const local = new Date(date.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    const defaultBanking = {
+      bankName: "FNB",
+      accountHolder: "WET Productions",
+      accountType: "Current Account",
+      accountNumber: "63126540219",
+      branchCode: "250655"
+    };
+
+    function getValue(id, fallback = "") {
+      return document.getElementById(id).value.trim() || fallback;
+    }
+
+    function addItem(description = "", unit = "Each", quantity = 1, amount = 0) {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `
+        <input type="text" class="description" placeholder="Item or service" value="${escapeHtml(description)}" aria-label="Description">
+        <input type="text" class="unit" placeholder="Each, hour, day" value="${escapeHtml(unit)}" aria-label="Unit">
+        <input type="number" class="quantity" min="0" step="0.01" value="${quantity}" placeholder="Qty" aria-label="Quantity">
+        <input type="number" class="amount" min="0" step="0.01" value="${amount}" placeholder="Amount" aria-label="Amount">
+        <div class="line-total">R0.00</div>
+        <button class="icon-button" type="button" aria-label="Remove item">&times;</button>
+      `;
+      row.querySelector(".icon-button").addEventListener("click", () => {
+        if (document.querySelectorAll(".item-row").length > 1) {
+          row.remove();
+        } else {
+          row.querySelector(".description").value = "";
+          row.querySelector(".unit").value = "Each";
+          row.querySelector(".quantity").value = "1";
+          row.querySelector(".amount").value = "0";
+        }
+        update();
+      });
+      row.querySelectorAll("input").forEach((input) => input.addEventListener("input", update));
+      itemsEl.appendChild(row);
+      update();
+    }
+
+    function getItems() {
+      return [...document.querySelectorAll(".item-row")].map((row) => {
+        const description = row.querySelector(".description").value.trim() || "Item";
+        const unit = row.querySelector(".unit").value.trim() || "Each";
+        const quantity = cleanNumber(row.querySelector(".quantity").value);
+        const amount = cleanNumber(row.querySelector(".amount").value);
+        return { description, unit, quantity, amount, total: quantity * amount };
+      });
+    }
+
+    function getTotals() {
+      const subtotal = getItems().reduce((sum, item) => sum + item.total, 0);
+      const taxRate = cleanNumber(document.getElementById("taxRate").value);
+      const tax = subtotal * (taxRate / 100);
+      return { subtotal, tax, grandTotal: subtotal + tax };
+    }
+
+    function update() {
+      const totals = getTotals();
+      const taxLabel = document.getElementById("taxLabel").value.trim() || "Tax";
+
+      document.querySelectorAll(".item-row").forEach((row) => {
+        const quantity = cleanNumber(row.querySelector(".quantity").value);
+        const amount = cleanNumber(row.querySelector(".amount").value);
+        row.querySelector(".line-total").textContent = money(quantity * amount);
+      });
+
+      document.getElementById("subtotalText").textContent = money(totals.subtotal);
+      document.getElementById("taxNameText").textContent = taxLabel;
+      document.getElementById("taxText").textContent = money(totals.tax);
+      document.getElementById("grandTotalText").textContent = money(totals.grandTotal);
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const business = getValue("businessName", "Your Business");
+      const number = getValue("invoiceNumber", "INV-001");
+      const customer = getValue("customerName", "Customer");
+      const email = getValue("customerEmail");
+      const phone = getValue("customerPhone");
+      const address = getValue("customerAddress");
+      const reference = getValue("customerReference");
+      const date = getValue("invoiceDate", todayIso());
+      const notes = getValue("notes");
+      const taxLabel = getValue("taxLabel", "Tax");
+      const bankName = getValue("bankName", defaultBanking.bankName);
+      const accountHolder = getValue("accountHolder", defaultBanking.accountHolder);
+      const accountType = getValue("accountType", defaultBanking.accountType);
+      const accountNumber = getValue("accountNumber", defaultBanking.accountNumber);
+      const branchCode = getValue("branchCode", defaultBanking.branchCode);
+      const totals = getTotals();
+      const customerLines = [
+        customer,
+        email,
+        phone,
+        address,
+        reference ? "Ref: " + reference : ""
+      ].filter(Boolean).map((line) => escapeHtml(line).replaceAll("\n", "<br>")).join("<br>");
+      const rows = getItems().map((item) => `
+        <tr>
+          <td>${escapeHtml(item.description)}</td>
+          <td>${escapeHtml(item.unit)}</td>
+          <td>${item.quantity}</td>
+          <td>${money(item.amount)}</td>
+          <td>${money(item.total)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("invoicePreview").innerHTML = `
+        <div class="preview-head">
+          <div>
+            <div class="preview-title">INVOICE</div>
+            <div>${escapeHtml(business)}</div>
+          </div>
+          <div style="text-align: right;">
+            <span class="preview-number">${escapeHtml(number)}</span><br>
+            ${escapeHtml(date)}
+          </div>
+        </div>
+        <div class="preview-body">
+          <p><strong>Bill to:</strong><br>${customerLines}</p>
+          <table class="preview-table">
+            <thead>
+              <tr><th>Description</th><th>Unit</th><th>Qty</th><th>Amount</th><th>Total</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="preview-total">
+            <div><span>Subtotal</span><span>${money(totals.subtotal)}</span></div>
+            <div><span>${escapeHtml(taxLabel)}</span><span>${money(totals.tax)}</span></div>
+            <div class="grand"><span>Total</span><span>${money(totals.grandTotal)}</span></div>
+          </div>
+          <p>
+            <strong>Banking details:</strong><br>
+            Bank: ${escapeHtml(bankName)}<br>
+            Account Holder: ${escapeHtml(accountHolder)}<br>
+            Account Type: ${escapeHtml(accountType)}<br>
+            Account Number: ${escapeHtml(accountNumber)}<br>
+            Branch Code: ${escapeHtml(branchCode)}
+          </p>
+          ${notes ? `<p><strong>Notes:</strong><br>${escapeHtml(notes).replaceAll("\n", "<br>")}</p>` : ""}
+        </div>
+      `;
+    }
+
+    function getInvoiceData() {
+      const data = {};
+      fields.forEach((id) => {
+        data[id] = document.getElementById(id).value;
+      });
+      data.items = getItems();
+      data.savedAt = new Date().toISOString();
+      data.total = getTotals().grandTotal;
+      return data;
+    }
+
+    function applyInvoiceData(data) {
+      fields.forEach((id) => {
+        if (data[id] !== undefined) {
+          document.getElementById(id).value = data[id];
+        }
+      });
+      document.querySelectorAll(".item-row").forEach((row) => row.remove());
+      (data.items && data.items.length ? data.items : [{ description: "", unit: "Each", quantity: 1, amount: 0 }])
+        .forEach((item) => addItem(item.description, item.unit || "Each", item.quantity, item.amount));
+      document.getElementById("downloadStatus").textContent = "";
+      update();
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(historyKey)) || [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      const invoice = getInvoiceData();
+      const history = getHistory().filter((item) => item.invoiceNumber !== invoice.invoiceNumber);
+      history.unshift(invoice);
+      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 10)));
+      renderHistory();
+      document.getElementById("downloadStatus").textContent = "Invoice saved in recent invoices.";
+      return invoice;
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      if (!history.length) {
+        historyEl.innerHTML = `<div class="download-status" style="text-align:left;">Saved invoices will appear here.</div>`;
+        return;
+      }
+      historyEl.innerHTML = history.map((invoice, index) => `
+        <div class="history-item">
+          <div class="history-main">
+            <div>
+              <strong>${escapeHtml(invoice.invoiceNumber || "Invoice")}</strong><br>
+              ${escapeHtml(invoice.customerName || "Customer")}
+            </div>
+            <div>${money(invoice.total || 0)}</div>
+          </div>
+          <div class="history-buttons">
+            <button class="small-button" type="button" data-load="${index}">Open</button>
+            <button class="small-button" type="button" data-download="${index}">PDF</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function pdfEscape(value) {
+      return String(value)
+        .replaceAll("\\", "\\\\")
+        .replaceAll("(", "\\(")
+        .replaceAll(")", "\\)")
+        .replace(/[^\x20-\x7E]/g, "");
+    }
+
+    function makePdf() {
+      const business = getValue("businessName", "Your Business");
+      const number = getValue("invoiceNumber", "INV-001");
+      const customer = getValue("customerName", "Customer");
+      const email = getValue("customerEmail");
+      const phone = getValue("customerPhone");
+      const address = getValue("customerAddress");
+      const reference = getValue("customerReference");
+      const date = getValue("invoiceDate", todayIso());
+      const notes = getValue("notes");
+      const taxLabel = getValue("taxLabel", "Tax");
+      const bankName = getValue("bankName", defaultBanking.bankName);
+      const accountHolder = getValue("accountHolder", defaultBanking.accountHolder);
+      const accountType = getValue("accountType", defaultBanking.accountType);
+      const accountNumber = getValue("accountNumber", defaultBanking.accountNumber);
+      const branchCode = getValue("branchCode", defaultBanking.branchCode);
+      const totals = getTotals();
+      const contentParts = [];
+      const pageWidth = 595;
+      const margin = 42;
+      const tableLeft = 42;
+      const tableWidth = 511;
+      const accent = "0.078 0.424 0.400";
+      const accentDark = "0.055 0.255 0.250";
+      const soft = "0.956 0.949 0.925";
+      const line = "0.780 0.760 0.710";
+      const ink = "0.090 0.130 0.150";
+      const muted = "0.380 0.440 0.470";
+
+      function fillColor(color) {
+        contentParts.push(`${color} rg`);
+      }
+
+      function strokeColor(color) {
+        contentParts.push(`${color} RG`);
+      }
+
+      function rect(x, y, width, height, color) {
+        fillColor(color);
+        contentParts.push(`${x} ${y} ${width} ${height} re f`);
+      }
+
+      function outline(x, y, width, height, color = line) {
+        strokeColor(color);
+        contentParts.push(`0.8 w ${x} ${y} ${width} ${height} re S`);
+      }
+
+      function rule(x1, y1, x2, y2, color = line, width = 0.8) {
+        strokeColor(color);
+        contentParts.push(`${width} w ${x1} ${y1} m ${x2} ${y2} l S`);
+      }
+
+      function text(x, y, size, value, bold = false, color = ink) {
+        fillColor(color);
+        contentParts.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${y} Tm (${pdfEscape(value)}) Tj ET`);
+      }
+
+      function textRight(x, y, size, value, bold = false, color = ink) {
+        const clean = pdfEscape(value);
+        const estimatedWidth = clean.length * size * 0.53;
+        text(x - estimatedWidth, y, size, value, bold, color);
+      }
+
+      rect(0, 780, pageWidth, 62, accent);
+      rect(0, 772, pageWidth, 8, accentDark);
+      text(margin, 807, 25, "INVOICE", true, "1 1 1");
+      textRight(553, 811, 18, number, true, "1 1 1");
+      textRight(553, 794, 10, "Date: " + date, false, "1 1 1");
+
+      text(margin, 747, 15, business, true);
+      rule(margin, 735, 553, 735, line, 1);
+
+      rect(margin, 635, tableWidth, 78, soft);
+      outline(margin, 635, tableWidth, 78);
+      text(56, 695, 11, "BILL TO", true, accentDark);
+      let billY = 676;
+      [customer, email, phone, ...address.split("\n"), reference ? "Ref: " + reference : ""]
+        .filter(Boolean)
+        .slice(0, 4)
+        .forEach((line) => {
+          text(56, billY, 10, line.slice(0, 84), false, ink);
+          billY -= 13;
+        });
+
+      rect(tableLeft, 595, tableWidth, 24, accentDark);
+      text(54, 603, 9.5, "Description", true, "1 1 1");
+      text(260, 603, 9.5, "Unit", true, "1 1 1");
+      textRight(345, 603, 9.5, "Qty", true, "1 1 1");
+      textRight(445, 603, 9.5, "Amount", true, "1 1 1");
+      textRight(541, 603, 9.5, "Total", true, "1 1 1");
+
+      let y = 571;
+      const pdfItems = getItems();
+      pdfItems.slice(0, 10).forEach((item) => {
+        rule(tableLeft, y - 8, tableLeft + tableWidth, y - 8, "0.875 0.855 0.805", 0.6);
+        text(54, y, 9.5, item.description.slice(0, 34));
+        text(260, y, 9.5, item.unit.slice(0, 10), false, muted);
+        textRight(345, y, 9.5, item.quantity);
+        textRight(445, y, 9.5, money(item.amount));
+        textRight(541, y, 9.5, money(item.total), true);
+        y -= 22;
+      });
+      if (pdfItems.length > 10) {
+        text(54, y, 9, "More items are included in the invoice total.", false, muted);
+        y -= 18;
+      }
+      outline(tableLeft, y + 12, tableWidth, 619 - (y + 12));
+
+      rect(354, 220, 199, 96, "0.985 0.982 0.965");
+      outline(354, 220, 199, 96);
+      text(370, 292, 10, "Subtotal", false, muted);
+      textRight(536, 292, 10, money(totals.subtotal));
+      text(370, 270, 10, taxLabel, false, muted);
+      textRight(536, 270, 10, money(totals.tax));
+      rule(370, 252, 536, 252, line, 0.8);
+      text(370, 231, 15, "Total", true, accentDark);
+      textRight(536, 231, 15, money(totals.grandTotal), true, accentDark);
+
+      rect(42, 118, 245, 92, soft);
+      outline(42, 118, 245, 92);
+      text(56, 190, 11, "BANKING DETAILS", true, accentDark);
+      text(56, 173, 9.5, "Bank: " + bankName.slice(0, 30));
+      text(56, 159, 9.5, "Account Holder: " + accountHolder.slice(0, 26));
+      text(56, 145, 9.5, "Account Type: " + accountType.slice(0, 28));
+      text(56, 131, 9.5, "Account: " + accountNumber.slice(0, 20));
+      text(56, 120, 9.5, "Branch: " + branchCode.slice(0, 16));
+
+      if (notes) {
+        rect(42, 58, 511, 42, "0.985 0.982 0.965");
+        outline(42, 58, 511, 42);
+        text(56, 84, 10, "Notes", true, accentDark);
+        text(56, 68, 9.5, notes.replace(/\s+/g, " ").slice(0, 92), false, muted);
+      }
+
+      rect(0, 0, pageWidth, 20, accentDark);
+      text(42, 7, 7.5, "Thank you for your business", false, "1 1 1");
+
+      const content = contentParts.join("\n");
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+      ];
+
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      objects.forEach((object, index) => {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+      });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach((offset) => {
+        pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return pdf;
+    }
+
+    function downloadPdf() {
+      saveHistory();
+      const blob = new Blob([makePdf()], { type: "application/pdf" });
+      const link = document.createElement("a");
+      const invoiceNumber = document.getElementById("invoiceNumber").value.trim() || "invoice";
+      if (activePdfUrl) {
+        URL.revokeObjectURL(activePdfUrl);
+      }
+      const url = URL.createObjectURL(blob);
+      activePdfUrl = url;
+      const status = document.getElementById("downloadStatus");
+      link.href = url;
+      link.download = invoiceNumber.replace(/[^a-z0-9_-]+/gi, "-") + ".pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      status.innerHTML = `If your browser blocks the download, <a href="${url}" target="_blank" rel="noopener">open the PDF</a> and save it from there.`;
+    }
+
+    function clearForm() {
+      document.getElementById("businessName").value = "Your Business";
+      document.getElementById("invoiceNumber").value = "INV-001";
+      document.getElementById("customerName").value = "";
+      document.getElementById("customerEmail").value = "";
+      document.getElementById("customerPhone").value = "";
+      document.getElementById("customerAddress").value = "";
+      document.getElementById("customerReference").value = "";
+      document.getElementById("invoiceDate").value = todayIso();
+      document.getElementById("notes").value = "";
+      document.getElementById("currency").value = "R";
+      document.getElementById("bankName").value = defaultBanking.bankName;
+      document.getElementById("accountHolder").value = defaultBanking.accountHolder;
+      document.getElementById("accountType").value = defaultBanking.accountType;
+      document.getElementById("accountNumber").value = defaultBanking.accountNumber;
+      document.getElementById("branchCode").value = defaultBanking.branchCode;
+      document.getElementById("taxLabel").value = "Tax";
+      document.getElementById("taxRate").value = "0";
+      document.getElementById("downloadStatus").textContent = "";
+      document.querySelectorAll(".item-row").forEach((row) => row.remove());
+      addItem("", "Each", 1, 0);
+      update();
+    }
+
+    fields.forEach((id) => document.getElementById(id).addEventListener("input", update));
+    document.getElementById("addItemBtn").addEventListener("click", () => addItem("", "Each", 1, 0));
+    document.getElementById("saveBtn").addEventListener("click", saveHistory);
+    document.getElementById("downloadBtn").addEventListener("click", downloadPdf);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("clearBtn").addEventListener("click", clearForm);
+    historyEl.addEventListener("click", (event) => {
+      const loadIndex = event.target.dataset.load;
+      const downloadIndex = event.target.dataset.download;
+      if (loadIndex !== undefined) {
+        applyInvoiceData(getHistory()[Number(loadIndex)]);
+      }
+      if (downloadIndex !== undefined) {
+        applyInvoiceData(getHistory()[Number(downloadIndex)]);
+        downloadPdf();
+      }
+    });
+    window.makePdf = makePdf;
+
+    document.getElementById("invoiceDate").value = todayIso();
+    addItem("Service", "Each", 1, 0);
+    renderHistory();
+  </script>
+</body>
+</html>
